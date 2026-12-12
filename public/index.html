@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <title>Strata · Cloud cost optimizer</title>
+  <meta name="description" content="Compare five AWS infrastructure changes, explore itemized monthly costs, and audit the assumptions behind a two-zone media API.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <a href="#calculator" class="brand" aria-label="Strata calculator"><img src="mark.svg" width="36" height="36" alt="">Strata</a>
+      <nav aria-label="Main navigation">
+        <a href="#calculator" aria-current="page"><i data-icon="dashboard"></i>Calculator</a>
+        <a href="#architecture"><i data-icon="network"></i>Architecture</a>
+        <a href="#audit"><i data-icon="shield"></i>Pricing audit</a>
+      </nav>
+      <div class="region"><span class="aws">aws<svg viewBox="0 0 40 11" aria-hidden="true"><path d="M1 2Q16 16 35 4Q16 12 1 2M29 2Q35 0 39 2Q38 8 34 9L36 4Q34 3 29 2" fill="#eb8900"/></svg></span>US East (N. Virginia)</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="page-calculator" class="page">
+      <div class="intro">
+        <div><h1>Cloud cost optimizer</h1>
+          <div class="work-summary"><span><i data-icon="users"></i><span id="users-label"></span> daily users</span><b>·</b>
+            <span><i data-icon="activity"></i><span id="requests-label"></span> requests/mo</span><b>·</b>
+            <span><i data-icon="clock"></i>730 hours/mo</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="reset" class="btn" title="Restore the default workload and switch off every optimization"><i data-icon="reset"></i>Reset</button>
+          <button id="edit" class="btn primary"><i data-icon="sliders"></i>Edit workload</button>
+        </div>
+      </div>
+      <div id="metrics" class="metrics" aria-live="polite" aria-atomic="true">
+        <article class="panel metric">
+          <div class="key">Monthly baseline<i data-icon="layers"></i></div>
+          <strong id="baseline"></strong>
+          <div class="caption">Current infrastructure</div>
+        </article>
+        <article class="panel metric">
+          <div class="key">Optimized cost<i data-icon="target"></i></div>
+          <strong id="optimized"></strong>
+          <div class="caption" id="enabled"></div>
+        </article>
+        <article class="panel metric feature">
+          <div class="key">Monthly savings<i data-icon="trend"></i></div>
+          <strong id="savings"></strong>
+          <div class="caption"><span id="percent"></span><span>of baseline</span></div>
+        </article>
+        <article class="panel metric">
+          <div class="key"><span id="unit-label">Cost per 10K requests</span><button id="swap" title="Switch cost unit" aria-label="Switch between cost per 10,000 requests and cost per daily active user"><i data-icon="swap"></i></button></div>
+          <strong id="unit"></strong><div class="caption" id="unit-base"></div>
+        </article>
+      </div>
+
+      <div class="overview">
+        <section class="panel comparison">
+          <div class="panel-head"><h2>Cost comparison</h2>
+            <div class="period" role="group" aria-label="Chart period"><button aria-pressed="true" data-months="1">Monthly</button><button aria-pressed="false" data-months="12">Annual</button></div>
+          </div>
+          <div class="legend"><span>Baseline</span><span>Optimized</span></div>
+          <div id="chart" role="group" aria-label="Projected cost by category in US dollars"></div>
+          <div class="annual"><i data-icon="calendar"></i>Projected annual savings <strong id="annual"></strong></div>
+        </section>
+        <section class="panel toggles">
+          <div class="panel-head"><h2>Optimizations</h2><button class="text-link" id="all">Disable all</button></div>
+          <div id="levers"></div>
+        </section>
+      </div>
+      <section class="panel breakdown">
+        <div class="panel-head"><h2>Cost breakdown</h2><button id="export" class="btn small"><i data-icon="download"></i>Export CSV</button></div>
+        <div class="table-row table-head"><span>Service category</span><span>Baseline</span><span>Optimized</span><span>Savings</span><span>Reduction</span></div>
+        <div id="rows"></div>
+        <div class="table-row total" id="totals"></div>
+      </section>
+      <div class="fine">Monthly estimates in USD. <a href="#audit">Rates and assumptions&nbsp;<span aria-hidden="true">↗</span></a></div>
+    </div>
+
+    <div class="page" id="page-architecture" hidden>
+      <div class="intro"><div><h1>Baseline architecture</h1><p>Media catalog API · US East (N. Virginia) · 50,000 daily users</p></div>
+        <a href="#audit" class="btn primary">Review pricing <i data-icon="arrow"></i></a></div>
+      <section class="panel diagram">
+        <div class="panel-head"><h2>Request flow</h2><span class="status">Two availability zones</span></div>
+        <div class="arch-flow" role="img" aria-label="15 million client requests reach one public application load balancer. It routes to four private EC2 instances, two in each zone. They connect to Aurora PostgreSQL in two zones and reach S3 and dependency servers via a local NAT gateway in each zone.">
+          <div class="arch-box client"><i data-icon="users"></i><strong>Clients</strong><span>15M API calls/mo</span><span>2,048 GB out</span></div>
+          <i class="flow-arrow" data-icon="arrow"></i>
+          <div class="arch-box load"><i data-icon="balance"></i><strong>Public ALB</strong><span>HTTPS listener</span><span>2 public IPs</span></div>
+          <i class="flow-arrow" data-icon="arrow"></i>
+          <div class="zones">
+            <div class="zone"><b>Zone A</b><div><i data-icon="cpu"></i>2 × m5.xlarge</div><span>Private subnet · NAT A for egress</span></div>
+            <div class="zone"><b>Zone B</b><div><i data-icon="cpu"></i>2 × m5.xlarge</div><span>Private subnet · NAT B for egress</span></div>
+          </div>
+          <i class="flow-arrow" data-icon="arrow"></i>
+          <div class="destinations">
+            <div class="arch-box database"><i data-icon="database"></i><strong>Aurora PostgreSQL</strong><span>Writer in A · Reader in B</span><span>500 GB shared storage</span></div>
+            <div class="arch-box storage"><i data-icon="box"></i><strong>S3 Standard</strong><span>5,120 GB of objects</span><span>2,304 GB via NAT</span></div>
+            <div class="arch-box network"><i data-icon="globe"></i><strong>External downloads</strong><span>768 GB via NAT</span></div>
+          </div>
+        </div>
+        <div class="flow-note"><i data-icon="info"></i><span>Aurora uses private connections. Only S3 and external downloads pass through NAT. Internet responses return through the load balancer.</span></div>
+      </section>
+      <div class="notes">
+        <article class="panel"><i data-icon="cpu"></i><h2>Compute headroom</h2><p>Four instances average 18% CPU. Halving vCPUs could lift that to 36%, or roughly 72% after losing one zone. Test peak load and memory before rolling out.</p></article>
+        <article class="panel"><i data-icon="shield"></i><h2>Failover readiness</h2><p>Keep the writer and promotion-ready reader in separate zones. Run a failover drill with the lower capacity floor and check connection recovery.</p></article>
+        <article class="panel"><i data-icon="activity"></i><h2>Service targets</h2><p>Target 99.9% monthly availability and p95 API latency below 250 ms. Roll back a canary if latency or errors increase. These are proposed targets.</p></article>
+      </div>
+    </div>
+
+    <div class="page" id="page-audit" hidden>
+      <div class="intro"><div><h1>Pricing audit</h1><p>Default workload · US East (N. Virginia) · USD · Reviewed December 11, 2026</p></div>
+        <a class="btn primary" href="#calculator">Open calculator<i data-icon="arrow"></i></a></div>
+      <div class="audit-grid">
+        <section class="panel correction">
+          <h2>The missing NAT fee</h2>
+          <p>The first estimate covered two gateways for 730 hours. AWS also bills every gigabyte they process, even when the destination is S3 in the same region.</p>
+          <dl><div><dt>Gateway hours</dt><dd>$65.70</dd></div>
+            <div><dt>3,072 GB × $0.045</dt><dd>+$138.24</dd></div>
+            <div class="strong"><dt>Verified monthly NAT cost</dt><dd>$203.94</dd></div></dl>
+          <p>With an S3 gateway endpoint, 2,304 GB bypass NAT. Both gateways stay online for the remaining 768 GB. The new NAT bill is $100.26.</p>
+          <a class="text-link" href="https://aws.amazon.com/vpc/pricing/" target="_blank" rel="noopener">AWS VPC pricing ↗</a>
+        </section>
+        <section class="panel reconcile">
+          <h2>Baseline reconciliation</h2>
+          <dl>
+            <div><dt>Initial AI estimate</dt><dd>$1,352.12</dd></div>
+            <div><dt>NAT data processing</dt><dd>+$138.24</dd></div>
+            <div><dt>Load balancer hours and capacity</dt><dd>+$32.93</dd></div>
+            <div><dt>Four public IPv4 addresses</dt><dd>+$14.60</dd></div>
+            <div><dt>Cross-zone traffic</dt><dd>+$12.80</dd></div>
+            <div><dt>Four gp3 boot volumes</dt><dd>+$9.60</dd></div>
+            <div><dt>Available 100 GB internet allowance</dt><dd>−$9.00</dd></div>
+            <div class="strong"><dt>Audited baseline</dt><dd>$1,551.29</dd></div>
+          </dl>
+        </section>
+      </div>
+      <section class="panel references"><h2>Rates and assumptions</h2>
+        <p>The <a target="_blank" rel="noopener" href="https://calculator.aws/#/createCalculator/VPC">AWS Pricing Calculator ↗</a> showed $413.10 for NAT, four IPv4 addresses, 512 GB between EC2 peers and 2,048 GB of gross egress. The model subtracts $9 if the shared allowance is available and adds $2.56 for separate EC2–Aurora traffic. The calculator link opens a fresh form.</p>
+        <div id="sources"></div>
+        <p>Prices are a fixed snapshot. Actual bills depend on usage, eligibility, and contracts. Taxes, support, observability, extra backups and migration costs are outside this estimate.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><span>Strata <b>·</b> AWS cost model</span><span>AD371 <b>·</b> José Horta</span></footer>
+  <dialog id="workload" aria-labelledby="work-title">
+    <div class="modal-head"><h2 id="work-title">Edit workload</h2><button id="close" aria-label="Close workload editor"><i data-icon="x"></i></button></div>
+    <div class="modal-body">
+      <p>Volumes are independent monthly assumptions. Changes update both scenarios immediately.</p>
+      <div id="inputs"></div>
+      <label class="check"><input id="allowance" type="checkbox">Apply the shared 100 GB internet allowance</label>
+      <div id="constraint" role="status">Values are rounded to whole units and limited to each range.</div>
+    </div>
+    <div class="modal-foot">
+      <div class="preview" aria-live="polite"><div>Baseline<strong id="pop-base"></strong></div><div>Optimized<strong id="pop-opt"></strong></div><div>Savings<strong id="pop-save"></strong></div></div>
+      <div class="actions"><button id="zero" class="btn small">Zero traffic</button><button id="default" class="btn small">Defaults</button><button id="done" class="btn small primary">Done</button></div>
+    </div>
+  </dialog>
+  <noscript>Enable JavaScript to calculate costs.</noscript>
+</body>
+</html>
